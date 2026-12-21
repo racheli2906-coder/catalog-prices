@@ -190,8 +190,17 @@
       display: none;
     }
 
+    .lightbox-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 1080px;
+    }
+
     .lightbox img {
-      max-width: 95vw;
+      max-width: 92vw;
       max-height: 78vh;
       object-fit: contain;
       border-radius: 12px;
@@ -221,6 +230,55 @@
       font-weight: 700;
       cursor: pointer;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+      z-index: 10001;
+    }
+
+    .lightbox-nav {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 48px;
+      height: 48px;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.92);
+      color: #111;
+      font-size: 1.6rem;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      z-index: 10001;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lightbox-nav:hover,
+    .lightbox-close:hover {
+      background: #fff;
+    }
+
+    .lightbox-prev {
+      right: 16px;
+    }
+
+    .lightbox-next {
+      left: 16px;
+    }
+
+    @media (max-width: 600px) {
+      .lightbox-nav {
+        width: 40px;
+        height: 40px;
+        font-size: 1.35rem;
+      }
+      .lightbox-prev {
+        right: 8px;
+      }
+      .lightbox-next {
+        left: 8px;
+      }
     }
   </style>
 </head>
@@ -243,7 +301,11 @@
 
   <div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="תצוגה מוגדלת">
     <button type="button" id="lightboxClose" class="lightbox-close" aria-label="סגור">✕</button>
-    <img id="lightboxImg" src="" alt="" />
+    <button type="button" id="lightboxPrev" class="lightbox-nav lightbox-prev" aria-label="הקודם">‹</button>
+    <div class="lightbox-stage">
+      <img id="lightboxImg" src="" alt="" />
+    </div>
+    <button type="button" id="lightboxNext" class="lightbox-nav lightbox-next" aria-label="הבא">›</button>
     <div id="lightboxCaption" class="lightbox-caption"></div>
   </div>
 
@@ -281,13 +343,24 @@
     const lightboxImg = document.getElementById("lightboxImg");
     const lightboxCaption = document.getElementById("lightboxCaption");
     const lightboxClose = document.getElementById("lightboxClose");
+    const lightboxPrev = document.getElementById("lightboxPrev");
+    const lightboxNext = document.getElementById("lightboxNext");
 
-    function render(filter = "all") {
-      const items = filter === "sun"
+    let currentFilter = "all";
+    let activeList = MODELS;
+    let currentIndex = -1;
+
+    function getFilteredModels(filter) {
+      return filter === "sun"
         ? MODELS.filter((m) => SUN_MODELS.has(m.id))
         : MODELS;
+    }
 
-      catalogEl.innerHTML = items.map((m) => {
+    function render(filter = "all") {
+      currentFilter = filter;
+      activeList = getFilteredModels(filter);
+
+      catalogEl.innerHTML = activeList.map((m) => {
         const isSun = SUN_MODELS.has(m.id);
         const formattedPrice = `${m.price.toLocaleString("he-IL")} ₪`;
         return `
@@ -306,25 +379,33 @@
       }).join("");
     }
 
-    function openLightbox(model) {
+    function showLightboxAt(index) {
+      if (!activeList.length) return;
+      currentIndex = (index + activeList.length) % activeList.length;
+      const model = activeList[currentIndex];
       const isSun = SUN_MODELS.has(model.id);
       const formattedPrice = `${model.price.toLocaleString("he-IL")} ₪`;
       lightboxImg.src = `${model.id}.jpeg`;
       lightboxImg.alt = `דגם ${model.id}`;
-      lightboxCaption.textContent = `דגם ${model.id} • ${model.specs} • ${formattedPrice}${isSun ? " • עמיד בשמש" : ""}`;
+      lightboxCaption.textContent = `דגם ${model.id} • ${model.specs} • ${formattedPrice}${isSun ? " • עמיד בשמש" : ""} (${currentIndex + 1}/${activeList.length})`;
       lightbox.hidden = false;
+    }
+
+    function openLightboxById(id) {
+      const idx = activeList.findIndex((m) => m.id === id);
+      if (idx !== -1) showLightboxAt(idx);
     }
 
     function closeLightbox() {
       lightbox.hidden = true;
       lightboxImg.src = "";
+      currentIndex = -1;
     }
 
     catalogEl.addEventListener("click", (e) => {
       const card = e.target.closest(".card");
       if (!card) return;
-      const model = MODELS.find((m) => m.id === Number(card.dataset.id));
-      if (model) openLightbox(model);
+      openLightboxById(Number(card.dataset.id));
     });
 
     buttons.forEach((btn) => {
@@ -335,12 +416,28 @@
       });
     });
 
+    lightboxPrev.addEventListener("click", (e) => {
+      e.stopPropagation();
+      showLightboxAt(currentIndex - 1);
+    });
+
+    lightboxNext.addEventListener("click", (e) => {
+      e.stopPropagation();
+      showLightboxAt(currentIndex + 1);
+    });
+
     lightboxClose.addEventListener("click", closeLightbox);
     lightbox.addEventListener("click", (e) => {
-      if (e.target === lightbox) closeLightbox();
+      if (e.target === lightbox || e.target.classList.contains("lightbox-stage")) {
+        closeLightbox();
+      }
     });
+
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !lightbox.hidden) closeLightbox();
+      if (lightbox.hidden) return;
+      if (e.key === "Escape") closeLightbox();
+      if (e.key === "ArrowRight") showLightboxAt(currentIndex - 1);
+      if (e.key === "ArrowLeft") showLightboxAt(currentIndex + 1);
     });
 
     render("all");
