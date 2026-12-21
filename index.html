@@ -96,12 +96,19 @@
       box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
+      cursor: zoom-in;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(27, 36, 29, 0.14);
     }
 
     .media {
       position: relative;
       aspect-ratio: 4 / 5;
-      background: #eae ee9;
+      background: #eaeee9;
       overflow: hidden;
     }
 
@@ -164,6 +171,57 @@
       font-size: 0.85rem;
       padding: 0 16px 32px;
     }
+
+    /* חלון תצוגה מוגדלת (Lightbox) */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 20px;
+      z-index: 9999;
+    }
+
+    .lightbox[hidden] {
+      display: none;
+    }
+
+    .lightbox img {
+      max-width: 95vw;
+      max-height: 78vh;
+      object-fit: contain;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    .lightbox-caption {
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    .lightbox-close {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      width: 44px;
+      height: 44px;
+      border: 0;
+      border-radius: 50%;
+      background: #fff;
+      color: #111;
+      font-size: 1.25rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    }
   </style>
 </head>
 <body>
@@ -182,6 +240,12 @@
   <footer>
     המחירים מוצגים בש"ח • ייתכנו התאמות לפי מיקום והתקנה
   </footer>
+
+  <div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="תצוגה מוגדלת">
+    <button type="button" id="lightboxClose" class="lightbox-close" aria-label="סגור">✕</button>
+    <img id="lightboxImg" src="" alt="" />
+    <div id="lightboxCaption" class="lightbox-caption"></div>
+  </div>
 
   <script>
     const SUN_MODELS = new Set([9, 11, 15, 16, 18, 20, 22]);
@@ -213,6 +277,10 @@
 
     const catalogEl = document.getElementById("catalog");
     const buttons = document.querySelectorAll(".filter-btn");
+    const lightbox = document.getElementById("lightbox");
+    const lightboxImg = document.getElementById("lightboxImg");
+    const lightboxCaption = document.getElementById("lightboxCaption");
+    const lightboxClose = document.getElementById("lightboxClose");
 
     function render(filter = "all") {
       const items = filter === "sun"
@@ -223,7 +291,7 @@
         const isSun = SUN_MODELS.has(m.id);
         const formattedPrice = `${m.price.toLocaleString("he-IL")} ₪`;
         return `
-          <article class="card">
+          <article class="card" data-id="${m.id}">
             <div class="media">
               <img src="${m.id}.jpeg" alt="דגם ${m.id}" loading="lazy" />
               ${isSun ? `<span class="sun-badge">עמיד בשמש</span>` : ""}
@@ -238,12 +306,41 @@
       }).join("");
     }
 
+    function openLightbox(model) {
+      const isSun = SUN_MODELS.has(model.id);
+      const formattedPrice = `${model.price.toLocaleString("he-IL")} ₪`;
+      lightboxImg.src = `${model.id}.jpeg`;
+      lightboxImg.alt = `דגם ${model.id}`;
+      lightboxCaption.textContent = `דגם ${model.id} • ${model.specs} • ${formattedPrice}${isSun ? " • עמיד בשמש" : ""}`;
+      lightbox.hidden = false;
+    }
+
+    function closeLightbox() {
+      lightbox.hidden = true;
+      lightboxImg.src = "";
+    }
+
+    catalogEl.addEventListener("click", (e) => {
+      const card = e.target.closest(".card");
+      if (!card) return;
+      const model = MODELS.find((m) => m.id === Number(card.dataset.id));
+      if (model) openLightbox(model);
+    });
+
     buttons.forEach((btn) => {
       btn.addEventListener("click", () => {
         buttons.forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         render(btn.dataset.filter);
       });
+    });
+
+    lightboxClose.addEventListener("click", closeLightbox);
+    lightbox.addEventListener("click", (e) => {
+      if (e.target === lightbox) closeLightbox();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !lightbox.hidden) closeLightbox();
     });
 
     render("all");
