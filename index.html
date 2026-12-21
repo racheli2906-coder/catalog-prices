@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>קטלוג דגמים — מחירים ומידות</title>
+  <style>
+    :root {
+      --bg: #f4f6f3;
+      --card: #ffffff;
+      --text: #1b241d;
+      --muted: #5a665d;
+      --accent: #256d3b;
+      --accent-soft: #e6f3ea;
+      --sun-bg: #fff4d6;
+      --sun-text: #7a5200;
+      --border: #e1e7e2;
+      --shadow: 0 8px 24px rgba(27, 36, 29, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1b4d2b, #2f7a46);
+      color: #fff;
+      padding: 28px 16px 22px;
+      text-align: center;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    }
+
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 1.7rem;
+      font-weight: 700;
+    }
+
+    header p {
+      margin: 0;
+      font-size: 0.98rem;
+      opacity: 0.92;
+    }
+
+    .toolbar {
+      max-width: 1200px;
+      margin: 18px auto 0;
+      padding: 0 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .filter-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .filter-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    main {
+      max-width: 1200px;
+      margin: 18px auto 44px;
+      padding: 0 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .media {
+      position: relative;
+      aspect-ratio: 4 / 5;
+      background: #eae ee9;
+      overflow: hidden;
+    }
+
+    .media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .price-overlay {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      background: rgba(18, 28, 21, 0.88);
+      color: #ffffff;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+    }
+
+    .sun-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: var(--sun-bg);
+      color: var(--sun-text);
+      border: 1px solid #f0d28a;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    }
+
+    .body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .specs {
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      padding: 0 16px 32px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>קטלוג דגמים — מחירים ומידות</h1>
+    <p>22 דגמים זמינים • דגמים מסומנים בעמידות לשמש לשטחים פתוחים</p>
+  </header>
+
+  <div class="toolbar">
+    <button class="filter-btn active" data-filter="all" type="button">כל הדגמים (22)</button>
+    <button class="filter-btn" data-filter="sun" type="button">עמידים בשמש בלבד (7)</button>
+  </div>
+
+  <main id="catalog"></main>
+
+  <footer>
+    המחירים מוצגים בש"ח • ייתכנו התאמות לפי מיקום והתקנה
+  </footer>
+
+  <script>
+    const SUN_MODELS = new Set([9, 11, 15, 16, 18, 20, 22]);
+
+    const MODELS = [
+      { id: 1,  specs: "1.80",                              price: 850 },
+      { id: 2,  specs: "1.80",                              price: 850 },
+      { id: 3,  specs: "1.80 • אדנית 30-70",                 price: 880 },
+      { id: 4,  specs: "גובה כללי 60 ס״מ • אדנית 30-70",    price: 850 },
+      { id: 5,  specs: "2.10",                              price: 990 },
+      { id: 6,  specs: "1.80",                              price: 800 },
+      { id: 7,  specs: "1.40",                              price: 850 },
+      { id: 8,  specs: "1.80",                              price: 850 },
+      { id: 9,  specs: "1.10",                              price: 850 },
+      { id: 10, specs: "1.50",                              price: 800 },
+      { id: 11, specs: "1.80",                              price: 850 },
+      { id: 12, specs: "2.10",                              price: 2400 },
+      { id: 13, specs: "1.80",                              price: 850 },
+      { id: 14, specs: "1.00",                              price: 700 },
+      { id: 15, specs: "1.00",                              price: 660 },
+      { id: 16, specs: "סט זוגי",                           price: 1500 },
+      { id: 17, specs: "2.00 • אדנית 30-70",                 price: 950 },
+      { id: 18, specs: "1.60",                              price: 950 },
+      { id: 19, specs: "1.80",                              price: 750 },
+      { id: 20, specs: "גובה כללי 1.00 • אדנית 30-70",    price: 1100 },
+      { id: 21, specs: "גובה כללי 60 ס״מ • אדנית 30-70",    price: 850 },
+      { id: 22, specs: "1.70",                              price: 1100 }
+    ];
+
+    const catalogEl = document.getElementById("catalog");
+    const buttons = document.querySelectorAll(".filter-btn");
+
+    function render(filter = "all") {
+      const items = filter === "sun"
+        ? MODELS.filter((m) => SUN_MODELS.has(m.id))
+        : MODELS;
+
+      catalogEl.innerHTML = items.map((m) => {
+        const isSun = SUN_MODELS.has(m.id);
+        const formattedPrice = `${m.price.toLocaleString("he-IL")} ₪`;
+        return `
+          <article class="card">
+            <div class="media">
+              <img src="${m.id}.jpeg" alt="דגם ${m.id}" loading="lazy" />
+              ${isSun ? `<span class="sun-badge">עמיד בשמש</span>` : ""}
+              <div class="price-overlay">${formattedPrice}</div>
+            </div>
+            <div class="body">
+              <div class="title">דגם ${m.id}</div>
+              <div class="specs">${m.specs}</div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    buttons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        buttons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        render(btn.dataset.filter);
+      });
+    });
+
+    render("all");
+  </script>
+</body>
+</html>
